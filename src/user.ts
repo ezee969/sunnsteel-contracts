@@ -13,6 +13,7 @@ import type { PersonalRecordEntry } from './analytics';
 import type {
   ComebackRecognitionSummary,
   EarnedAchievement,
+  RankTitleStyle,
   RenaissanceRankDefinition,
 } from './achievements';
 import type { MemberModerationState } from './moderation';
@@ -305,6 +306,11 @@ export interface UserProfile {
   messagePermission?: MessagePermission;
   /** PREF-04: how lengths are shown; a missing one is centimetres. */
   lengthUnit?: LengthUnit;
+  /**
+   * ACH-13: the rank title style the owner chose, or null while they have not
+   * chosen (`rankTitleStyleFor` then decides). On the owner's own profile only.
+   */
+  rankTitleStyle?: RankTitleStyle | null;
   followerCount: number;
   followingCount: number;
   createdAt: IsoDateString;
@@ -342,6 +348,12 @@ export interface PublicUserProfile {
    * allows it; null while their analytics are not ready.
    */
   rank?: RenaissanceRankDefinition | null;
+  /**
+   * ACH-13: the style this viewer reads the member's rank titles in, wherever
+   * the rank appears on this profile (the header, Achievements, a featured
+   * rank). Present with `rank`, decided by `rankTitleStyleFor`.
+   */
+  rankTitleStyle?: RankTitleStyle;
   /**
    * MSG-01: on the authenticated read only, whether the viewer may start a
    * conversation with this member and the one they already share.

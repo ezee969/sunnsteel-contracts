@@ -1,4 +1,4 @@
-import type { IsoDateString } from './shared';
+import type { IsoDateString, Sex } from './shared';
 
 export const ACHIEVEMENT_CATEGORIES = [
   'SESSIONS',
@@ -129,53 +129,102 @@ export type RenaissanceRankId = RenaissanceRankDefinition['id'];
 export const RENAISSANCE_RANK_DEFINITIONS = [
   {
     id: 'INITIATE',
-    title: 'Initiate',
-    description: 'Your place in the training ledger begins here.',
+    title: 'Day One',
+    description: 'Every training record starts with a first workout.',
     minimumSessions: 0,
     minimumActiveWeeks: 0,
     minimumCompletedSets: 0,
   },
   {
     id: 'APPRENTICE',
-    title: 'Apprentice',
-    description: 'Learning the craft through regular practice.',
+    title: 'Gym Regular',
+    description: 'Showing up, week after week.',
     minimumSessions: 5,
     minimumActiveWeeks: 3,
     minimumCompletedSets: 0,
   },
   {
     id: 'ARTISAN',
-    title: 'Artisan',
-    description: 'Building a dependable training practice.',
+    title: 'Pump Chaser',
+    description: 'Training has become part of your week.',
     minimumSessions: 15,
     minimumActiveWeeks: 8,
     minimumCompletedSets: 0,
   },
   {
     id: 'MAESTRO',
-    title: 'Maestro',
-    description: 'Sustaining purposeful work across many weeks.',
+    title: 'Gym Rat',
+    description: 'Many weeks of steady, completed work.',
     minimumSessions: 30,
     minimumActiveWeeks: 16,
     minimumCompletedSets: 100,
   },
   {
     id: 'VIRTUOSO',
-    title: 'Virtuoso',
-    description: 'Showing enduring discipline through repeated seasons.',
+    title: 'Iron Veteran',
+    description: 'Season after season of training, kept up.',
     minimumSessions: 60,
     minimumActiveWeeks: 32,
     minimumCompletedSets: 250,
   },
   {
     id: 'LAUREATE',
-    title: 'Laureate',
-    description: 'A lasting training practice recorded in the ledger.',
+    title: 'Gym Legend',
+    description: 'A lasting training practice, built one workout at a time.',
     minimumSessions: 100,
     minimumActiveWeeks: 52,
     minimumCompletedSets: 500,
   },
 ] as const satisfies readonly RenaissanceRankDefinition[];
+
+/**
+ * ACH-13 (design system §37.1): how a rank's title reads. The rank itself, its
+ * requirements and its crest are the same in every style; only the displayed
+ * title changes. `title` above is the Neutral English title.
+ */
+export const RANK_TITLE_STYLES = ['MASCULINE', 'FEMININE', 'NEUTRAL'] as const;
+export type RankTitleStyle = (typeof RANK_TITLE_STYLES)[number];
+
+export function isRankTitleStyle(value: unknown): value is RankTitleStyle {
+  return (
+    typeof value === 'string' &&
+    (RANK_TITLE_STYLES as readonly string[]).includes(value)
+  );
+}
+
+/** The style a profile's sex suggests: Neutral when none is set. */
+export function defaultRankTitleStyle(
+  sex: Sex | null | undefined,
+): RankTitleStyle {
+  if (sex === 'MALE') return 'MASCULINE';
+  if (sex === 'FEMALE') return 'FEMININE';
+  return 'NEUTRAL';
+}
+
+/**
+ * The style a viewer reads a member's rank titles in. The member's own choice
+ * wins. Without one, the owner sees the style their sex suggests, and so does
+ * everyone else only while the sex itself is shown to everyone: otherwise the
+ * title would reveal a field the member kept private, so others read Neutral.
+ */
+export function rankTitleStyleFor(member: {
+  stored: RankTitleStyle | null | undefined;
+  sex: Sex | null | undefined;
+  /** True when the member's body metrics (which hold the sex) are PUBLIC. */
+  sexShownToEveryone: boolean;
+  viewerIsOwner: boolean;
+}): RankTitleStyle {
+  if (member.stored) return member.stored;
+  if (member.viewerIsOwner || member.sexShownToEveryone) {
+    return defaultRankTitleStyle(member.sex);
+  }
+  return 'NEUTRAL';
+}
+
+/** PUT /users/preferences/rank-title-style. */
+export interface UpdateRankTitleStyleRequest {
+  rankTitleStyle: RankTitleStyle;
+}
 
 export interface RenaissanceRankProgress {
   /** The highest rank met now or reached before, whichever is higher. */
