@@ -94,7 +94,7 @@ export interface EarnedAchievement extends AchievementDefinition {
   backfilled: boolean;
 }
 
-export interface RenaissanceRankDefinition {
+export interface RankDefinition {
   id:
     | 'INITIATE'
     | 'APPRENTICE'
@@ -116,7 +116,7 @@ export interface RenaissanceRankDefinition {
   minimumCompletedSets: number;
 }
 
-export type RenaissanceRankId = RenaissanceRankDefinition['id'];
+export type RankId = RankDefinition['id'];
 
 /**
  * Stable rank ladder. Every requirement is about showing up and doing the
@@ -126,7 +126,7 @@ export type RenaissanceRankId = RenaissanceRankDefinition['id'];
  * sessions held real training. A reached rank is kept for good
  * (`RANK_REACHED`), so a rank once shown is never taken back.
  */
-export const RENAISSANCE_RANK_DEFINITIONS = [
+export const RANK_DEFINITIONS = [
   {
     id: 'INITIATE',
     title: 'Day One',
@@ -175,7 +175,7 @@ export const RENAISSANCE_RANK_DEFINITIONS = [
     minimumActiveWeeks: 52,
     minimumCompletedSets: 500,
   },
-] as const satisfies readonly RenaissanceRankDefinition[];
+] as const satisfies readonly RankDefinition[];
 
 /**
  * ACH-13 (design system §37.1): how a rank's title reads. The rank itself, its
@@ -226,10 +226,10 @@ export interface UpdateRankTitleStyleRequest {
   rankTitleStyle: RankTitleStyle;
 }
 
-export interface RenaissanceRankProgress {
+export interface RankProgress {
   /** The highest rank met now or reached before, whichever is higher. */
-  currentRank: RenaissanceRankDefinition;
-  nextRank: RenaissanceRankDefinition | null;
+  currentRank: RankDefinition;
+  nextRank: RankDefinition | null;
   /** Counted sessions: completed, with at least one completed work set. */
   completedSessions: number;
   activeWeeks: number;
@@ -242,16 +242,16 @@ export interface RenaissanceRankProgress {
 }
 
 /** What a rank is measured from, as the analytics projection keeps it. */
-export interface RenaissanceRankInputs {
+export interface RankInputs {
   completedSessions: number;
   activeWeeks: number;
   completedSets: number;
 }
 
 /** Whether these totals meet every requirement of a rank. */
-export function meetsRenaissanceRank(
-  rank: RenaissanceRankDefinition,
-  inputs: RenaissanceRankInputs,
+export function meetsRank(
+  rank: RankDefinition,
+  inputs: RankInputs,
 ): boolean {
   return (
     inputs.completedSessions >= rank.minimumSessions &&
@@ -260,19 +260,19 @@ export function meetsRenaissanceRank(
   );
 }
 
-function rankIndex(id: RenaissanceRankId | null | undefined): number {
+function rankIndex(id: RankId | null | undefined): number {
   if (!id) return 0;
   return Math.max(
     0,
-    RENAISSANCE_RANK_DEFINITIONS.findIndex(rank => rank.id === id),
+    RANK_DEFINITIONS.findIndex(rank => rank.id === id),
   );
 }
 
 /** Whichever of two ranks is higher on the ladder; null when both are. */
-export function higherRenaissanceRank(
-  a: RenaissanceRankId | null | undefined,
-  b: RenaissanceRankId | null | undefined,
-): RenaissanceRankId | null {
+export function higherRank(
+  a: RankId | null | undefined,
+  b: RankId | null | undefined,
+): RankId | null {
   if (!a) return b ?? null;
   if (!b) return a;
   return rankIndex(a) >= rankIndex(b) ? a : b;
@@ -285,22 +285,22 @@ export function higherRenaissanceRank(
  * counts. The ladder is climbed in order, so a later rank whose requirement
  * happens to be met never skips an earlier one that is not.
  */
-export function renaissanceRankProgress(
-  inputs: RenaissanceRankInputs,
-  reached?: RenaissanceRankId | null,
-): RenaissanceRankProgress {
+export function rankProgress(
+  inputs: RankInputs,
+  reached?: RankId | null,
+): RankProgress {
   let metIndex = 0;
-  for (let index = 1; index < RENAISSANCE_RANK_DEFINITIONS.length; index += 1) {
-    if (!meetsRenaissanceRank(RENAISSANCE_RANK_DEFINITIONS[index], inputs)) {
+  for (let index = 1; index < RANK_DEFINITIONS.length; index += 1) {
+    if (!meetsRank(RANK_DEFINITIONS[index], inputs)) {
       break;
     }
     metIndex = index;
   }
   const currentIndex = Math.max(metIndex, rankIndex(reached));
-  const currentRank: RenaissanceRankDefinition =
-    RENAISSANCE_RANK_DEFINITIONS[currentIndex];
-  const nextRank: RenaissanceRankDefinition | null =
-    RENAISSANCE_RANK_DEFINITIONS[currentIndex + 1] ?? null;
+  const currentRank: RankDefinition =
+    RANK_DEFINITIONS[currentIndex];
+  const nextRank: RankDefinition | null =
+    RANK_DEFINITIONS[currentIndex + 1] ?? null;
   const remaining = (target: number | undefined, value: number) =>
     nextRank && target ? Math.max(0, target - value) : 0;
 
@@ -323,10 +323,10 @@ export function renaissanceRankProgress(
 }
 
 /** Every rank from Initiate through `id`, in ladder order. */
-export function renaissanceRanksThrough(
-  id: RenaissanceRankId,
-): RenaissanceRankDefinition[] {
-  return RENAISSANCE_RANK_DEFINITIONS.slice(0, rankIndex(id) + 1);
+export function ranksThrough(
+  id: RankId,
+): RankDefinition[] {
+  return RANK_DEFINITIONS.slice(0, rankIndex(id) + 1);
 }
 
 /**
@@ -337,22 +337,22 @@ export function renaissanceRanksThrough(
  */
 export interface RankReachedEventPayload {
   schemaVersion: 1;
-  rankId: RenaissanceRankId;
+  rankId: RankId;
   /** True when it was recognized from history rather than reached live. */
   backfilled: boolean;
 }
 
 export function rankReachedEventKey(
   userId: string,
-  rankId: RenaissanceRankId,
+  rankId: RankId,
 ): string {
   return `rank:${userId}:${rankId}:v1`;
 }
 
-export function isRenaissanceRankId(value: unknown): value is RenaissanceRankId {
+export function isRankId(value: unknown): value is RankId {
   return (
     typeof value === 'string' &&
-    RENAISSANCE_RANK_DEFINITIONS.some(rank => rank.id === value)
+    RANK_DEFINITIONS.some(rank => rank.id === value)
   );
 }
 
@@ -405,7 +405,7 @@ export interface AchievementsResponse {
   earnedCount: number;
   availableCount: number;
   achievements: EarnedAchievement[];
-  rank: RenaissanceRankProgress | null;
+  rank: RankProgress | null;
   milestoneProgress: AchievementCategoryProgress[];
   comeback: ComebackRecognitionSummary | null;
 }

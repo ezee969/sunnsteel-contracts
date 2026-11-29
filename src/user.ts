@@ -14,7 +14,7 @@ import type {
   ComebackRecognitionSummary,
   EarnedAchievement,
   RankTitleStyle,
-  RenaissanceRankDefinition,
+  RankDefinition,
 } from './achievements';
 import type { MemberModerationState } from './moderation';
 import type { SharedRoutineSummary } from './routine-sharing';
@@ -135,7 +135,7 @@ export interface ProfilePrivacySettings {
   /** PROG-12: the dated weight and measurement history, separate from bodyMetrics. */
   bodyProgress: ProfileVisibility;
   /**
-   * ACH-10: the current Renaissance rank, wherever another member sees it
+   * ACH-10: the current rank, wherever another member sees it
    * (the profile header, the Achievements section, a featured rank, the
    * profile card). The one setting that starts at `PUBLIC`.
    */
@@ -226,7 +226,7 @@ export interface FeaturedProfileAchievementItem extends FeaturedProfileItemBase 
 
 export interface FeaturedProfileRankItem extends FeaturedProfileItemBase {
   kind: 'RANK';
-  rank: RenaissanceRankDefinition;
+  rank: RankDefinition;
 }
 
 /**
@@ -250,7 +250,7 @@ export type FeaturedProfileItem =
 /** Complete earned ledger allowed by the profile achievements privacy rule. */
 export interface PublicProfileAchievements {
   /** Null unless the `rank` rule also allows the viewer to see it (ACH-10). */
-  rank: RenaissanceRankDefinition | null;
+  rank: RankDefinition | null;
   achievements: EarnedAchievement[];
   comeback: ComebackRecognitionSummary | null;
 }
@@ -347,7 +347,7 @@ export interface PublicUserProfile {
    * ACH-10: the member's current rank, present only when `viewerAccess.rank`
    * allows it; null while their analytics are not ready.
    */
-  rank?: RenaissanceRankDefinition | null;
+  rank?: RankDefinition | null;
   /**
    * ACH-13: the style this viewer reads the member's rank titles in, wherever
    * the rank appears on this profile (the header, Achievements, a featured
